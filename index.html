@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Del kit al impacto — Reto 04 · CoAfina 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl bg-slate-900 text-white px-4 py-3 shadow-lg text-sm font-medium transition-opacity duration-300"></div>
+
+  <!-- Lightbox Modal for Real Drawings -->
+  <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="relative max-w-4xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-900 text-white">
+        <span id="lightboxTitle" class="text-sm font-bold">Vista ampliada</span>
+        <button id="btnCloseLightbox" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Cerrar ✕</button>
+      </div>
+      <div class="bg-slate-100 flex items-center justify-center p-3 max-h-[80vh] overflow-auto">
+        <img id="lightboxImg" src="" alt="Dibujo ampliado" class="max-h-[75vh] w-auto object-contain rounded-lg shadow" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300 font-extrabold text-lg shrink-0">
+          R4
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-semibold uppercase tracking-wider text-teal-300">Reto 04 · Creative Commons Venezuela</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold">100% Entregado (600/600)</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Del kit al impacto: Datos Abiertos Educativos</h1>
+        </div>
+      </div>
+
+      <!-- Mode Switcher (3 Tabs) -->
+      <div class="flex flex-wrap bg-slate-800 p-1 rounded-xl border border-slate-700 self-start md:self-auto gap-1">
+        <button id="btnTabPublic" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-teal-500 text-slate-950 shadow">
+          Panel Público
+        </button>
+        <button id="btnTabJury" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
+          Jurado (Prototipo)
+        </button>
+        <button id="btnTabRealJury" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-rose-300 hover:text-white flex items-center gap-1">
+          <span>🔒</span> Evaluar Dibujos Reales
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Privacy Boundary Banner -->
+  <div id="privacyBanner" class="bg-teal-50 border-b border-teal-200 px-4 py-2 text-xs text-teal-900">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+      <p id="privacyText" class="font-medium">
+        <span class="inline-block w-2 h-2 rounded-full bg-teal-600 mr-1.5"></span>
+        <strong>Límite de Privacidad · Entorno Público:</strong> Solo muestra cifras conciliadas, distribución de fondos, sedes verificadas y composición del kit. Nombres, rostros, domicilios y dibujos reales quedan fuera del panel público.
+      </p>
+      <span class="text-[11px] text-teal-700 font-semibold shrink-0">Licencia Abierta: CC BY 4.0</span>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- ==================== VIEW 1: PUBLIC DASHBOARD ==================== -->
+    <section id="viewPublic" class="space-y-6">
+
+      <!-- Operations Center Callout (UCV Facultad de Ciencias) -->
+      <div class="bg-gradient-to-r from-slate-900 to-teal-900 text-white p-4 sm:p-5 rounded-2xl shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4 print-break">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-400 text-slate-950 uppercase">Centro de Operaciones</span>
+            <span class="text-xs text-teal-200 font-medium">100% de los kits armados aquí (600 / 600)</span>
+          </div>
+          <h2 class="text-base sm:text-lg font-bold">Facultad de Ciencias — Universidad Central de Venezuela (UCV)</h2>
+          <p class="text-xs sm:text-sm text-slate-200">
+            Sede central para la recepción de insumos, armado completo y logística de distribución hacia Caracas y La Guaira.
+          </p>
+          <p class="text-xs text-teal-300 font-medium">
+            Dirección: Paseo Los Ilustres, Ciudad Universitaria de Caracas, Caracas 1040, Distrito Capital.
+          </p>
+        </div>
+        <button id="btnFocusUCV" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/20 text-white transition shrink-0 self-start md:self-center no-print">
+          Ver en el mapa
+        </button>
+      </div>
+
+      <!-- Controls & Export Bar -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm no-print">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 mr-1">Filtrar región:</span>
+          <button type="button" data-region="Todas" class="region-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Todas (5 sedes)</button>
+          <button type="button" data-region="Caracas" class="region-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Caracas (184)</button>
+          <button type="button" data-region="La Guaira" class="region-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">La Guaira (416)</button>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnExportCSV" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white hover:bg-teal-700 transition">
+            ↓ CSV Público
+          </button>
+          <button id="btnExportJSON" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">
+            ↓ JSON Abierto
+          </button>
+          <button id="btnPrintReport" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+            Imprimir Informe
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 print-break">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Kits Armados</p>
+          <p id="kpiArmados" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">600</p>
+          <p class="text-xs text-slate-500 mt-1">100% en Fac. Ciencias UCV</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-teal-700 uppercase">Kits Entregados</p>
+          <p id="kpiEntregados" class="text-2xl sm:text-3xl font-extrabold text-teal-600 mt-1">600</p>
+          <p id="kpiPorcentaje" class="text-xs text-teal-700 font-medium mt-1">100.0% completado en 5 sedes</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-emerald-700 uppercase">Saldo en Inventario</p>
+          <p id="kpiSaldo" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">Conciliado (Armados - Entregados)</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-indigo-700 uppercase">Dibujos Recibidos</p>
+          <p id="kpiDibujos" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">60+</p>
+          <p class="text-xs text-slate-500 mt-1">10 kits ampliados por asignar</p>
+        </div>
+      </div>
+
+      <!-- Map & Chart Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 print-break">
+        <!-- Interactive Map -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Mapa Interactivo de Sedes y Operaciones</h2>
+              <p class="text-xs text-slate-500">Haz clic en cada marcador para ver la dirección, fecha de entrega y kits recibidos.</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 text-[11px] font-semibold">
+              <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">UCV Hub</span>
+              <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">5 Sedes</span>
+            </div>
+          </div>
+          <div id="safeMap" class="w-full rounded-xl border border-slate-200 overflow-hidden" style="height: 330px;"></div>
+        </div>
+
+        <!-- Distribution Chart -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Distribución Verificada por Sede</h2>
+              <p class="text-xs text-slate-500">Total de 600 kits entregados entre Caracas (184) y La Guaira (416) en 3 jornadas.</p>
+            </div>
+            <span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold shrink-0">Cuadre 100%</span>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="reconciliationChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reconciliation Table with Exact Addresses & Dates -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Detalle de Entregas por Sede y Fecha</h2>
+            <p class="text-xs text-slate-500">Corte del reto (10 oct): 509 entregados y 91 pendientes. Cierre operativo (14 nov): 600/600 entregados. Haz clic en una fila para ubicarla en el mapa.</p>
+          </div>
+          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg self-start sm:self-auto">
+            ✓ Conciliación final: 600 / 600
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 uppercase text-[11px]">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Sede / Refugio</th>
+                <th class="px-4 py-3 font-semibold">Región</th>
+                <th class="px-4 py-3 font-semibold">Fecha de Entrega</th>
+                <th class="px-4 py-3 font-semibold">Dirección Exacta</th>
+                <th class="px-4 py-3 font-semibold text-right">Kits Entregados</th>
+                <th class="px-4 py-3 font-semibold text-right">% del Total</th>
+                <th class="px-4 py-3 font-semibold">Permisos</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="tableFoot" class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Kit Photo & Contents Section -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm print-break">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">¿Qué incluye cada kit?</h2>
+            <p class="text-xs text-slate-500">Materiales útiles desde el primer día, con una cartuchera impermeable y reutilizable fabricada en Venezuela.</p>
+          </div>
+          <span class="text-[11px] px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 font-semibold self-start sm:self-auto">
+            Escala: 7.200 colores · 2.400 lápices HB · 600 blocs · 600 cartucheras · 600 QR
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <figure class="lg:col-span-5 rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img id="kitPhotoImg" src="./assets/kit_real.jpg" alt="Fotografía real del kit educativo de 600 kits para crear" class="w-full h-auto object-cover" />
+            <figcaption class="px-3 py-2 text-[11px] text-slate-600 bg-white border-t border-slate-100">
+              Un kit real. Foto de «600 kits para crear», Creative Commons Venezuela.
+            </figcaption>
+          </figure>
+          <div id="kitContentsGrid" class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Financial Transparency & Fund Distribution Section -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-5 print-break">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Transparencia Financiera · Cuentas Claras</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Distribución de Fondos y Manejo del Dinero</h2>
+            <p class="text-xs text-slate-500">Dos niveles complementarios: el total recaudado (US$ 2.800) y el libro operativo exacto de los fondos enviados a Venezuela (2.400 USDT).</p>
+          </div>
+          <span class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-semibold self-start sm:self-auto">
+            US$ 3,91 de compra por kit
+          </span>
+        </div>
+
+        <!-- Financial Summary KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Recaudado</p>
+            <p class="text-xl font-extrabold text-slate-900 mt-0.5">$2.800</p>
+            <p class="text-[11px] text-slate-500">Valor público de referencia</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200">
+            <p class="text-[11px] font-semibold text-teal-800 uppercase">Operación Local</p>
+            <p class="text-xl font-extrabold text-teal-700 mt-0.5">2.400 USDT</p>
+            <p class="text-[11px] text-teal-700">Recibidos en Venezuela</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase">Compras Locales</p>
+            <p class="text-xl font-extrabold text-slate-900 mt-0.5">2.348,25</p>
+            <p class="text-[11px] text-slate-500">USDT (83,9% del total)</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] font-semibold text-amber-700 uppercase">Logística Local</p>
+            <p class="text-xl font-extrabold text-amber-600 mt-0.5">51,75</p>
+            <p class="text-[11px] text-slate-500">USDT (1,8% del total)</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 col-span-2 lg:col-span-1">
+            <p class="text-[11px] font-semibold text-indigo-700 uppercase">Reserva Premios</p>
+            <p class="text-xl font-extrabold text-indigo-700 mt-0.5">$260</p>
+            <p class="text-[11px] text-slate-500">9,3% premios y ciclo 2</p>
+          </div>
+        </div>
+
+        <!-- Percentage Stacked Bar -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+            <span>Conciliación completa del equivalente a US$ 2.800</span>
+            <span class="text-slate-500">100,0% conciliado</span>
+          </div>
+          <div id="financeStackedBar" class="w-full h-8 rounded-xl overflow-hidden flex text-[11px] font-bold text-white shadow-inner"></div>
+          <div id="financeLegend" class="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-slate-600 pt-1"></div>
+        </div>
+
+        <!-- Detailed Purchases Table + Donut Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start pt-1">
+          <div class="lg:col-span-7 overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-900 text-white uppercase text-[11px]">
+                <tr>
+                  <th class="px-4 py-2.5 font-semibold">Concepto de Compras Locales Verificadas</th>
+                  <th class="px-4 py-2.5 font-semibold text-right">Monto (USDT)</th>
+                  <th class="px-4 py-2.5 font-semibold text-right">% Compras</th>
+                </tr>
+              </thead>
+              <tbody id="financeTableBody" class="divide-y divide-slate-100"></tbody>
+              <tfoot class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200">
+                <tr>
+                  <td class="px-4 py-2.5">TOTAL DE COMPRAS LOCALES</td>
+                  <td class="px-4 py-2.5 text-right text-teal-700">2.348,25 USDT</td>
+                  <td class="px-4 py-2.5 text-right">100,0%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="lg:col-span-5 bg-slate-50 rounded-xl border border-slate-200 p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-600 mb-2">Distribución Porcentual (US$ 2.800)</h3>
+            <div class="relative h-56 w-full">
+              <canvas id="financeChart"></canvas>
+            </div>
+            <p id="financeNote" class="text-[11px] text-slate-500 mt-3 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeline & NOVA Operations Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 print-break">
+        <!-- Timeline -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-900">Línea del Tiempo: De una idea a 600 kits</h2>
+            <p class="text-xs text-slate-500">Julio a noviembre de 2026: recepción de materiales, producción local, armado y entregas.</p>
+          </div>
+          <ol id="timelineList" class="relative border-l-2 border-teal-200 ml-3 space-y-4"></ol>
+        </div>
+
+        <!-- NOVA Local Operation & QR Privacy -->
+        <div class="space-y-6">
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="mb-3">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Operación Voluntaria</span>
+              <h2 class="text-base font-bold text-slate-900">Trabajo voluntario de estudiantes de la UCV</h2>
+              <p class="text-xs text-slate-500">Estudiantes de la Facultad de Ciencias de la UCV — trabajo voluntario sin monetización en el balance financiero.</p>
+            </div>
+            <div id="novaStepsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="bg-slate-900 text-white p-4 sm:p-5 rounded-2xl shadow-sm">
+            <h3 class="text-sm font-bold text-teal-300 mb-2">Protocolo de Dibujos y QR: Privacidad Primero</h3>
+            <ul id="qrPrivacyList" class="space-y-1.5 text-xs text-slate-200 list-disc pl-4"></ul>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== VIEW 2: PUBLIC JURY PROTOTYPE (SYNTHETIC) ==================== -->
+    <section id="viewJury" class="hidden space-y-6">
+
+      <!-- Jury Header & Export -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-amber-200 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 uppercase">Prototipo Público</span>
+            <span class="text-xs text-slate-500">Ejemplos sintéticos anónimos · Demostración abierta del flujo de evaluación</span>
+          </div>
+          <h2 class="text-lg font-bold text-slate-900 mt-1">Flujo de Jurado Humano: Selección de 10 Kits Ampliados</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Evalúa cada dibujo sintético con la rúbrica de 3 criterios (máx. 15 pts). Las decisiones quedan registradas en una bitácora trazable.</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          <label class="text-xs font-semibold text-slate-600">
+            Jurado demo:
+            <select id="juryMemberSelect" class="ml-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-white">
+              <option value="Jurado-A (Educación)">Jurado-A (Educación)</option>
+              <option value="Jurado-B (Arte Comunitario)">Jurado-B (Arte Comunitario)</option>
+              <option value="Jurado-C (CC Venezuela)">Jurado-C (CC Venezuela)</option>
+            </select>
+          </label>
+          <button id="btnExportActa" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 transition">
+            ↓ Acta Demo (JSON)
+          </button>
+          <button id="btnGoRealJury" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">
+            🔒 Evaluar Dibujos Reales
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-column Jury Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: Synthetic Drawings & Rubric Evaluator -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">1. Dibujos Sintéticos Anónimos (12 Ejemplos Demo)</h3>
+              <span id="evaluatedCounter" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">12 / 12 con evaluación base</span>
+            </div>
+            <div id="drawingsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+          </div>
+
+          <!-- Active Evaluation Card -->
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-indigo-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase text-indigo-600">Evaluando ahora (sintético)</span>
+                <h3 id="evalTitle" class="text-base font-bold text-slate-900">DIB-S01 — Mi escuela solar</h3>
+              </div>
+              <span id="evalTotalBadge" class="text-sm font-extrabold px-3 py-1 rounded-xl bg-indigo-600 text-white">14 / 15 pts</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span>Creatividad y color</span>
+                  <span id="valC1" class="text-indigo-700">5</span>
+                </div>
+                <input id="rangeC1" type="range" min="1" max="5" value="5" class="w-full accent-indigo-600" />
+              </div>
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span>Mensaje educativo</span>
+                  <span id="valC2" class="text-indigo-700">5</span>
+                </div>
+                <input id="rangeC2" type="range" min="1" max="5" value="5" class="w-full accent-indigo-600" />
+              </div>
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span>Expresión y detalle</span>
+                  <span id="valC3" class="text-indigo-700">4</span>
+                </div>
+                <input id="rangeC3" type="range" min="1" max="5" value="4" class="w-full accent-indigo-600" />
+              </div>
+            </div>
+
+            <div>
+              <label for="evalNote" class="block text-xs font-semibold text-slate-700 mb-1">Justificación trazable del jurado</label>
+              <input id="evalNote" type="text" placeholder="Ej. Uso expresivo del color y mensaje claro sobre aprender en comunidad." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div class="flex justify-end">
+              <button id="btnSaveVote" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+                Guardar Evaluación en Bitácora
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Top 10 Ranking & Traceable Audit Log -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">2. Selección Top 10 (Kit Ampliado)</h3>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Sin 1° ni último lugar</span>
+            </div>
+            <div id="top10List" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 mb-2">3. Bitácora de Decisiones Trazables</h3>
+            <p class="text-[11px] text-slate-500 mb-3">Cada cambio de puntaje genera un registro inmutable con fecha, jurado y código anónimo.</p>
+            <div id="auditLog" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: RESTRICTED REAL DRAWINGS JURY (LOGIN + 25 REAL DRAWINGS) ==================== -->
+    <section id="viewRealJury" class="hidden space-y-6">
+
+      <!-- Login Gate -->
+      <div id="realJuryLoginBox" class="max-w-md mx-auto bg-white p-6 sm:p-7 rounded-2xl border border-rose-200 shadow-md space-y-5 my-4">
+        <div class="text-center space-y-1.5">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-xl font-bold">
+            🔒
+          </div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 uppercase">Acceso Restringido · 3 Jurados</span>
+          <h2 class="text-lg font-bold text-slate-900">Evaluación de Dibujos Reales</h2>
+          <p class="text-xs text-slate-600">Ingresa con tu usuario y clave asignados para acceder a los 25 dibujos reales anónimos del lote del equipo.</p>
+        </div>
+
+        <form id="realJuryLoginForm" class="space-y-4">
+          <div>
+            <label for="loginUser" class="block text-xs font-semibold text-slate-700 mb-1">Usuario de jurado</label>
+            <input id="loginUser" type="text" autocomplete="username" placeholder="Ej. jurado1" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+          <div>
+            <label for="loginPass" class="block text-xs font-semibold text-slate-700 mb-1">Clave de acceso</label>
+            <div class="relative">
+              <input id="loginPass" type="password" autocomplete="current-password" placeholder="Ingresa tu clave" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm pr-16 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <button id="btnTogglePass" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-800">Ver</button>
+            </div>
+          </div>
+          <p id="loginError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+            Usuario o clave incorrectos. Solo los 3 jurados autorizados pueden ingresar.
+          </p>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold transition shadow-sm">
+            Ingresar al Panel de Evaluación
+          </button>
+        </form>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+          <p class="font-semibold text-slate-800">Protección de menores y privacidad:</p>
+          <p>Los 25 dibujos se muestran únicamente con códigos anónimos (<code class="font-mono">DIB-R01</code> a <code class="font-mono">DIB-R25</code>), sin nombres, edades ni ubicaciones personales.</p>
+        </div>
+      </div>
+
+      <!-- Authenticated Real Drawings Workspace -->
+      <div id="realJuryWorkspace" class="hidden space-y-6">
+
+        <!-- Authenticated Header -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-800 uppercase">Sesión Privada Activa</span>
+              <span id="realJuryUserBadge" class="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-0.5 rounded-md"></span>
+              <span id="realProgressBadge" class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md">0 / 25 evaluados</span>
+            </div>
+            <h2 class="text-lg font-bold text-slate-900 mt-1">Evaluación de 25 Dibujos Reales Anónimos</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Selecciona cualquier dibujo, amplíalo para ver los detalles y registra tu puntaje en la bitácora trazable.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <button id="btnExportRealJSON" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">
+              ↓ Acta Real (JSON)
+            </button>
+            <button id="btnExportRealCSV" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">
+              ↓ Tabla Real (CSV)
+            </button>
+            <button id="btnLogoutRealJury" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+              Cerrar sesión
+            </button>
+          </div>
+        </div>
+
+        <!-- Two-column Real Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+          <!-- Left: 25 Real Drawings Grid + Active Evaluator -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                <h3 class="text-sm font-bold text-slate-900">1. Lote de 25 Dibujos Reales (Códigos Anónimos)</h3>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-rfilter="todos" class="real-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 text-white">Todos (25)</button>
+                  <button type="button" data-rfilter="pendientes" class="real-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Pendientes</button>
+                  <button type="button" data-rfilter="evaluados" class="real-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Evaluados</button>
+                </div>
+              </div>
+              <div id="realDrawingsGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2.5 max-h-80 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- Active Real Drawing Evaluator -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-rose-200 shadow-sm space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <span class="text-[11px] font-bold uppercase text-rose-600">Evaluando dibujo real</span>
+                  <h3 id="realEvalTitle" class="text-base font-bold text-slate-900">DIB-R01</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="btnZoomReal" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                    🔍 Ampliar dibujo
+                  </button>
+                  <span id="realEvalTotalBadge" class="text-sm font-extrabold px-3 py-1 rounded-xl bg-rose-600 text-white">9 / 15 pts</span>
+                </div>
+              </div>
+
+              <!-- Preview Image -->
+              <div class="bg-slate-100 rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center p-2">
+                <img id="realPreviewImg" src="" alt="Vista previa del dibujo real seleccionado" class="max-h-72 w-auto object-contain rounded-lg cursor-zoom-in" />
+              </div>
+
+              <!-- Rubric Sliders -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <div class="flex justify-between text-xs font-semibold mb-1">
+                    <span>Creatividad y color</span>
+                    <span id="realValC1" class="text-rose-700">3</span>
+                  </div>
+                  <input id="realRangeC1" type="range" min="1" max="5" value="3" class="w-full accent-rose-600" />
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <div class="flex justify-between text-xs font-semibold mb-1">
+                    <span>Mensaje educativo</span>
+                    <span id="realValC2" class="text-rose-700">3</span>
+                  </div>
+                  <input id="realRangeC2" type="range" min="1" max="5" value="3" class="w-full accent-rose-600" />
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <div class="flex justify-between text-xs font-semibold mb-1">
+                    <span>Expresión y detalle</span>
+                    <span id="realValC3" class="text-rose-700">3</span>
+                  </div>
+                  <input id="realRangeC3" type="range" min="1" max="5" value="3" class="w-full accent-rose-600" />
+                </div>
+              </div>
+
+              <div>
+                <label for="realEvalNote" class="block text-xs font-semibold text-slate-700 mb-1">Justificación trazable del jurado</label>
+                <input id="realEvalNote" type="text" placeholder="Ej. Composición muy original, gran manejo de color y detalle." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <button id="btnPrevReal" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">← Anterior</button>
+                <div class="flex items-center gap-2">
+                  <button id="btnSaveRealVote" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition shadow-sm">
+                    Guardar Evaluación
+                  </button>
+                  <button id="btnNextReal" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">Siguiente →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Real Top 10 & Real Audit Log -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-900">2. Selección Top 10 (10 Kits Ampliados)</h3>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Sin 1° ni último lugar</span>
+              </div>
+              <div id="realTop10List" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+            </div>
+
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 mb-2">3. Bitácora Trazable (Dibujos Reales)</h3>
+              <p class="text-[11px] text-slate-500 mb-3">Registro de decisiones guardadas en esta sesión (con respaldo local por jurado).</p>
+              <div id="realAuditLog" class="space-y-2 max-h-64 overflow-y-auto text-xs"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 mt-8">
+    Reto 04 "Del kit al impacto" · CoAfina 2026 · Creative Commons Venezuela &amp; Estudiantes Voluntarios UCV · Datos públicos CC BY 4.0 · Código MIT.
+  </footer>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>
