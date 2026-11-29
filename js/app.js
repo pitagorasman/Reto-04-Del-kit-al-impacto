@@ -200,7 +200,7 @@ const FALLBACK_DATA = {
   },
   "privacidad_qr": [
     "Participar nunca fue una condición para recibir el kit.",
-    "No se solicitan apellidos, escuela, dirección, documento ni fecha de nacimiento del niño.",
+    "No se solicitan nombres, escuela, dirección, documento ni fecha de nacimiento del niño.",
     "La persona adulta puede tomar la foto en el momento o cargar una imagen existente.",
     "Cada QR permite un solo envío y la publicación requiere una autorización separada."
   ],
@@ -211,7 +211,7 @@ const FALLBACK_DATA = {
     "total_compras_usdt": 2348.25,
     "logistica_local_usdt": 51.75,
     "compra_por_kit_usdt": 3.91,
-    "nota": "Porcentajes publicados en el informe de cierre operativo (15 nov 2026), sin auditoría externa. El trabajo voluntario de estudiantes de la UCV no está monetizado en el balance financiero.",
+    "nota": "Porcentajes publicados en el informe de cierre operativo (15 nov 2026), El trabajo voluntario de estudiantes de la UCV no está monetizado.",
     "distribucion_porcentual": [
       {
         "concepto": "Compras locales verificadas",
