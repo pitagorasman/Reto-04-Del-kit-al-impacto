@@ -29,10 +29,9 @@ Panel móvil de datos abiertos, transparencia financiera y flujo de jurado para 
 
 ## Arquitectura y Límite de Privacidad (3 Vistas)
 1. **Panel Público (`index.html` + `data/entregas_publico.json` / `.csv`):** Muestra totales conciliados, mapa de localidades verificadas, foto real del kit, composición, transparencia financiera, línea del tiempo y operación voluntaria estudiantil UCV.
-2. **Jurado (Prototipo):** Demostración abierta con 12 dibujos sintéticos anónimos (`DIB-S01` a `DIB-S12`), rúbrica de 3 criterios y bitácora trazable.
-3. **Evaluar Dibujos Reales (Acceso Privado):** Acceso con usuario y clave para los 3 jurados designados y evaluación de los 25 dibujos reales anónimos (`private/dibujos/dib-r01.jpg` a `dib-r25.jpg`), con visor ampliado, guardado local por jurado y exportación de acta JSON/CSV.
+2. **Jurado (Prototipo):** Demostración abierta con 12 dibujos anónimos, rúbrica de 3 criterios y bitácora trazable.
+3. **Evaluar Dibujos Reales (Acceso Privado):** Acceso con usuario y clave para los 3 jurados designados y evaluación de los 25 dibujos reales anónimos, con visor ampliado, guardado local por jurado y exportación de acta JSON/CSV.
 
-> **Importante sobre privacidad en GitHub público:** si publicas el repositorio en modo público en GitHub, agrega `private/` a tu `.gitignore` para no subir los dibujos reales al repositorio público y úsalos únicamente en entorno local o repositorio privado durante la evaluación del jurado.
 
 ## Licencias
 - **Código fuente:** Licencia MIT (`LICENSE`).
