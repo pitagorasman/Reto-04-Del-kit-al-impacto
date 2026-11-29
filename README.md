@@ -2,6 +2,8 @@
 
 Panel móvil de datos abiertos, transparencia financiera y flujo de jurado para la iniciativa educativa **600 kits para crear** de **Creative Commons Venezuela** con trabajo voluntario de estudiantes de la UCV (Hackathon CoAfina 2026).
 
+**Enlace al video de la presentación en Youtube:** https://www.youtube.com/watch?v=S5EfuAKZMss
+
 ## Resumen de Datos Conciliados
 - **Centro de Operaciones (Armado 100%):** Facultad de Ciencias — Universidad Central de Venezuela (UCV), Paseo Los Ilustres, Caracas.
 - **Kits Armados:** 600
